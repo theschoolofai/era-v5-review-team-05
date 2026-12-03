@@ -1,0 +1,4 @@
+The authoritative scope, commands, dtype limits and synthetic training
+validation are now consolidated in review/ns_helper_review.txt.
+External public-lab parity is not used as production evidence.
+GPU results, when available, will be appended with actual environment/output.
