@@ -1,18 +1,18 @@
 """V5 optimizer parameter groups: every parameter in exactly one group.  [v5prod/v5/optim/groups.py]
 
 DECISIONS (the lead section F item 8, D03, D07, R03 M3, R09 note):
-  * Hybrid Muon is decided: Muon on EVERY 2-D matrix, including the KAS input projection and the KAS head matrices (W_out, tok_c, tok_u); AdamW only on the 1-D group (RMSNorm gains,
-    per-length beta, unigram prior, DeltaNet conv, gate scalars, biases, A_log, D, dt_bias, lambda_r_raw, LayerNorm of the memory) and the rest listed below. No SGD, no frozen tensors.
+  * Hybrid Muon is decided: a plain 2-D matrix is Muon, including the KAS input projection and the KAS head matrices (W_out, tok_c, tok_u). AdamW takes the 1-D group (RMSNorm gains,
+    per-length beta, unigram prior, DeltaNet conv, gate scalars, biases, A_log, D, dt_bias, lambda_r_raw, LayerNorm of the memory) and the named exceptions below. No SGD, no frozen tensors.
+  * D11: .router.gate.weight, .gk_proj.weight, .b_proj.weight, and memory_gate_proj.weight are 2-D and go to adamw_gates, with no weight decay. They are not in the Muon group.
   * D03: ALL mHC coefficient parameters (coeffs.*: phi_*, b_*, alpha_*, the coefficient RMS gain) go to AdamW with eps 1e-8, an explicit exception: with equal streams their gradients are
     ~1e-10 and Muon would turn that noise into full-size updates (and would set every singular value of the 4- and 16-wide phi matrices to 1).
   * R03 M3: the 3-D routed-expert tensors W_gate, W_up [E,d,h] and W_down [E,h,d] are Muon with the batch dimension: the optimizer must orthogonalise each expert matrix separately
     (batched Newton-Schulz over dim 0). Group flag batched=True. Gate: one step on [E,d,h] equals E separate 2-D steps (optim.py gate, not here).
   * D07: KE-gram W and Wk (and the hash projection) Muon; G [n,256,256], Phi [n,32,32], s and the hash table U AdamW (near-identity codebooks: a Muon step resets singular values to 1).
-  * GSA indexer (W_Iq, W_Ik, W_Iw): own group with learning-rate multiplier 10 (X22); the indexer bias gate_bias is AdamW in the same x10 multiplier group.
-  * 3-D depthwise conv weights [dim, 1, K] (DeltaNet short convolution) are not matrices to orthogonalise: AdamW.
-GROUP LIST (R11, counts at the toy gate config, test_model.py; dense / MoE): muon 54 / 58; muon_experts 0 / 12 (batched 3-D, MoE only); muon_indexer 3 (lr x10); adamw_indexer 1 (lr x10);
-adamw 12 (includes kegram G, Phi, s); adamw_nodecay 47; adamw_mhc 80 (all coeffs.*, eps 1e-8).
-Weight decay is NOT decided here (kind per group is listed for the optimizer to apply): decay on Muon matrices and AdamW matrices, none on 1-D.
+  * GSA indexer: W_Iq and W_Ik are muon_indexer (lr x10). W_Iw is adamw_indexer (lr x10), not Muon. gate_bias and kl_log_scale are adamw_indexer too.
+  * 3-D depthwise conv weights [dim, 1, K] (DeltaNet short convolution) are not matrices to orthogonalise: AdamW, with decay.
+GROUP LIST: muon, muon_experts (batched 3-D), muon_indexer (W_Iq, W_Ik, lr x10), adamw, adamw_nodecay (1-D, and kegram G, Phi, s), adamw_mhc (coeffs.*, eps 1e-8, no decay), adamw_indexer (W_Iw, gate_bias, kl_log_scale, lr x10, no decay), adamw_gates (the D11 gates, no decay).
+The counts that used to sit here came from test_model.py, which is not in this folder. Weight decay is a flag on the group: Muon groups and adamw decay; adamw_nodecay, adamw_mhc, adamw_indexer, and adamw_gates do not.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def classify(name: str, p: torch.Tensor) -> str:
         if last.startswith("U."):
             return "adamw"
         return "muon"                                    # W, Wk.weight, Cproj.weight
-    if name.endswith((".W_Iq.weight", ".W_Ik.weight", ".W_Iw.weight")):
+    if name.endswith((".W_Iq.weight", ".W_Ik.weight")):
         return "muon_indexer"
     if name.endswith(".gate_bias") or name.endswith(".kl_log_scale"):     # CRITIQUE2 M1: the KL temperature joins the indexer bias (AdamW, lr x10)
         return "adamw_indexer"
