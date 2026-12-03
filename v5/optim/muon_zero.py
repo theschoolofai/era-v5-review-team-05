@@ -14,9 +14,14 @@ from __future__ import annotations
 from typing import Dict, List
 import torch
 import torch.distributed as dist
-from v5.dist import coll   # CRITIQUE3-infra P0.2: every tensor collective through the NCCL device guard
 from v5.optim.muon_shard import ShardedMuon, assign_owners
 from v5.optim.optim import update_alpha, zeropower_batched, guarded_momentum_, guarded_decay_
+
+
+def _coll():
+    """v5.dist is not in this review folder. Only a multi-rank step imports it."""
+    from v5.dist import coll
+    return coll
 
 
 def _world_rank():
@@ -106,7 +111,7 @@ class ZeroMuon(ShardedMuon):
             if U is not None: buf[: len(mine)] = U
             if buf.dtype == torch.bfloat16 and dist.get_backend() == "gloo": buf = buf.float()
             gathered = [torch.empty_like(buf) for _ in range(world)]
-            coll.all_gather(gathered, buf)
+            _coll().all_gather(gathered, buf)
             pos = [0] * world
             for i in idx:
                 r = owner[i]; u = gathered[r][pos[r]]; pos[r] += 1
@@ -157,7 +162,7 @@ class ZeroMuon(ShardedMuon):
             if U is not None: buf[: len(mine)] = U
             if buf.dtype == torch.bfloat16 and dist.get_backend() == "gloo": buf = buf.float()
             gathered = [torch.empty_like(buf) for _ in range(world)]
-            coll.all_gather(gathered, buf)
+            _coll().all_gather(gathered, buf)
             pos = [0] * world
             for i in idx:
                 r = owner[i]; u = gathered[r][pos[r]]; pos[r] += 1
@@ -220,7 +225,7 @@ class ZeroAdamW(torch.optim.AdamW):
             for p in ps: by_dt.setdefault(p.dtype, []).append(p)
             for dt, qs in by_dt.items():
                 flat = torch.cat([q.detach().reshape(-1) for q in qs]) if r == self._rank else torch.empty(sum(q.numel() for q in qs), dtype=dt, device=qs[0].device)
-                coll.broadcast(flat, src=r)
+                _coll().broadcast(flat, src=r)
                 if r != self._rank:
                     off = 0
                     for q in qs: q.copy_(flat[off:off + q.numel()].view_as(q)); off += q.numel()
@@ -258,7 +263,7 @@ class ZeroOverlapMuon(OverlapMuon):
     @staticmethod
     def _hook(self, bucket):
         buf = bucket.buffer(); buf.div_(self.world)
-        fut = coll.all_reduce(buf, async_op=True).get_future()
+        fut = _coll().all_reduce(buf, async_op=True).get_future()
         params, grads = bucket.parameters(), bucket.gradients()
         def cb(f):
             with torch.no_grad():
@@ -332,7 +337,7 @@ class ZeroOverlapMuon(OverlapMuon):
             for i in idx:
                 if items[i][2] == rank: buf[k] = items[i][3]; k += 1
             if buf.dtype == torch.bfloat16 and dist.get_backend() == "gloo": buf = buf.float()
-            gathered = [torch.empty_like(buf) for _ in range(world)]; coll.all_gather(gathered, buf)
+            gathered = [torch.empty_like(buf) for _ in range(world)]; _coll().all_gather(gathered, buf)
             pos = [0] * world
             for i in idx:
                 r = items[i][2]; u = gathered[r][pos[r]]; pos[r] += 1

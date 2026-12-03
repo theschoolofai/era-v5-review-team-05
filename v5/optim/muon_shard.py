@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 import torch
 import torch.distributed as dist
-from v5.dist import coll   # CRITIQUE3-infra P0.2: every tensor collective through the NCCL device guard
 from v5.optim.optim import Muon, zeropower_batched, update_alpha, _native_bf16, guarded_momentum_, guarded_decay_
 from v5.optim import ns_fast
 
@@ -74,6 +73,7 @@ class ShardedMuon(Muon):
             if U is not None: buf[: len(mine)] = U
             if buf.dtype == torch.bfloat16 and dist.get_backend() == "gloo": buf = buf.float()   # gloo transport: bf16 -> fp32 is exact; NCCL sends bf16
             gathered = [torch.empty_like(buf) for _ in range(world)]
+            from v5.dist import coll  # not in this review folder; only the multi-rank path needs it
             coll.all_gather(gathered, buf)
             pos = [0] * world
             for i in idx:                                    # owner r's k-th matrix of this shape is gathered[r][k]

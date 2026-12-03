@@ -13,7 +13,6 @@ from __future__ import annotations
 from typing import Dict, List
 import torch
 import torch.distributed as dist
-from v5.dist import coll   # CRITIQUE3-infra P0.2: every tensor collective through the NCCL device guard
 from v5.optim.muon_shard import ShardedMuon, assign_owners
 from v5.optim.optim import guarded_momentum_, guarded_decay_
 
@@ -36,6 +35,7 @@ class OverlapMuon(ShardedMuon):
     @staticmethod
     def _hook(self, bucket):
         buf = bucket.buffer(); buf.div_(self.world)
+        from v5.dist import coll  # not in this review folder; only the DDP hook needs it
         fut = coll.all_reduce(buf, async_op=True).get_future()
         params, grads = bucket.parameters(), bucket.gradients()
         def cb(f):
@@ -90,6 +90,7 @@ class OverlapMuon(ShardedMuon):
             for i in idx:
                 if items[i][2] == rank: buf[k] = items[i][3]; k += 1
             if buf.dtype == torch.bfloat16 and dist.get_backend() == "gloo": buf = buf.float()
+            from v5.dist import coll
             gathered = [torch.empty_like(buf) for _ in range(world)]; coll.all_gather(gathered, buf)
             pos = [0] * world
             for i in idx:
