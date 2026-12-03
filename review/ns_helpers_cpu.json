@@ -1,0 +1,306 @@
+{
+  "base": "a1591b66f1d06ecfa16bc6d9563c2de55a5876bd",
+  "torch": "2.15.0+cpu",
+  "device": "cpu",
+  "threads": 1,
+  "repeats": 30,
+  "warmup": 5,
+  "alternated_order": true,
+  "results": [
+    {
+      "case": "homogeneous_fp32",
+      "inputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "options": {
+        "dtype": "fp32"
+      },
+      "baseline_outputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "candidate_outputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "baseline_max_abs_vs_unmerged": 0.0,
+      "candidate_max_abs_vs_unmerged": 0.0,
+      "median_ms": {
+        "base": 0.5426499992609024,
+        "candidate": 0.5373999883886427
+      },
+      "homogeneous_outputs_bit_identical": true,
+      "candidate_profile": {
+        "matmul_self_cpu_share": 0.5459162082099022,
+        "top_self_cpu": [
+          {
+            "op": "aten::bmm",
+            "us": 290.7999999999997
+          },
+          {
+            "op": "aten::baddbmm",
+            "us": 96.19999999999959
+          },
+          {
+            "op": "aten::copy_",
+            "us": 57.90000000000009
+          },
+          {
+            "op": "aten::new_empty",
+            "us": 25.799999999999955
+          },
+          {
+            "op": "aten::mul_",
+            "us": 21.59999999999991
+          }
+        ]
+      }
+    },
+    {
+      "case": "mixed_policy",
+      "inputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            64,
+            96
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            80,
+            96
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "options": {
+        "dtype": "bf16",
+        "dtype_small": "fp32"
+      },
+      "baseline_outputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            64,
+            96
+          ],
+          "dtype": "torch.bfloat16"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            80,
+            96
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      ],
+      "candidate_outputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            64,
+            96
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            2,
+            80,
+            96
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      ],
+      "baseline_max_abs_vs_unmerged": 0.01413680613040924,
+      "candidate_max_abs_vs_unmerged": 0.0,
+      "median_ms": {
+        "base": 2.71204998716712,
+        "candidate": 2.0018499926663935
+      },
+      "homogeneous_outputs_bit_identical": null,
+      "candidate_profile": {
+        "matmul_self_cpu_share": 0.8562267657992563,
+        "top_self_cpu": [
+          {
+            "op": "aten::bmm",
+            "us": 1246.9999999999993
+          },
+          {
+            "op": "aten::baddbmm",
+            "us": 595.6000000000007
+          },
+          {
+            "op": "aten::copy_",
+            "us": 52.7000000000001
+          },
+          {
+            "op": "aten::mul_",
+            "us": 48.79999999999973
+          },
+          {
+            "op": "aten::add_",
+            "us": 30.899999999999864
+          }
+        ]
+      }
+    },
+    {
+      "case": "list_fp32",
+      "inputs": [
+        {
+          "container": "list",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "list",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "options": {
+        "dtype": "fp32"
+      },
+      "baseline_outputs": [
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "Tensor",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "candidate_outputs": [
+        {
+          "container": "list",
+          "shape": [
+            4,
+            32,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "container": "list",
+          "shape": [
+            4,
+            40,
+            64
+          ],
+          "dtype": "torch.float32"
+        }
+      ],
+      "baseline_max_abs_vs_unmerged": 0.0,
+      "candidate_max_abs_vs_unmerged": 0.0,
+      "median_ms": {
+        "base": 0.5077499663457274,
+        "candidate": 0.5281000048853457
+      },
+      "homogeneous_outputs_bit_identical": true,
+      "candidate_profile": {
+        "matmul_self_cpu_share": 0.5467183963789201,
+        "top_self_cpu": [
+          {
+            "op": "aten::bmm",
+            "us": 254.49999999999972
+          },
+          {
+            "op": "aten::baddbmm",
+            "us": 83.70000000000005
+          },
+          {
+            "op": "aten::copy_",
+            "us": 35.7000000000001
+          },
+          {
+            "op": "aten::add_",
+            "us": 30.699999999999932
+          },
+          {
+            "op": "aten::select",
+            "us": 25.700000000000045
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -398,7 +398,7 @@ def zeropower_batched(
     dtype = group_dtype(G.size(1), G.size(2), dtype, dtype_small, small_n)
     N = G.size(0)
     if N == 0:
-        return G.clone()
+        return G.to(dtype=resolve_dtype(G, dtype), copy=True)
     if chunk is None or chunk >= N:
         return _ns_stack(G, steps, eps, dtype, coefs, fuse, out_scale,
                          norm_margin=norm_margin)
@@ -429,7 +429,7 @@ def zeropower_list(gs, steps=5, eps=1e-7, *, chunk=None, dtype_small=None, small
     outs = []
     for i in range(0, len(gs), chunk):
         part = gs[i : i + chunk]
-        U = zeropower_batched(torch.stack(part), steps, eps, chunk=None, dtype_small=None,
+        U = zeropower_batched(torch.stack(part), steps, eps, chunk=None, dtype_small=dtype_small,
                               small_n=small_n, **kw)
         outs.extend(U.unbind(0))
     return outs
@@ -515,7 +515,8 @@ def muon_update_groups(
 
     small = [(i, min(*gs[0].shape), max(*gs[0].shape), gs[0].shape[0] > gs[0].shape[1])
              for i, (gs, _) in enumerate(work)]
-    for bucket in _bucket_small(small, waste=max_pad_waste):
+    for bucket in _bucket_small_by_dtype(small, lambda i: work[i][0], kw.get("dtype"),
+                                         dtype_small, waste=max_pad_waste):
         n_pad, m_pad = bucket["n"], bucket["m"]
         parts, spans, at = [], [], 0
         for (i, n, m, tr) in bucket["items"]:
@@ -526,8 +527,7 @@ def muon_update_groups(
             at += Xs.size(0)
             del Xs
         U = zeropower_batched(torch.cat(parts, dim=0), steps, eps, chunk=None,
-                              **dict(kw, dtype=group_dtype(n_pad, m_pad, kw.get("dtype"),
-                                                           dtype_small)))
+                              **dict(kw, dtype=bucket["dtype"]))
         for (i, lo, hi, n, m, tr) in spans:
             piece = U[lo:hi, :n, :m]
             if tr:
@@ -584,6 +584,21 @@ def _bucket_small(small, waste=1.5):
     return buckets
 
 
+def _bucket_small_by_dtype(small, get_group, dtype, dtype_small, waste):
+    """Padding must not change the compute dtype selected for an original shape."""
+    by_dtype = {}
+    for item in small:
+        g = get_group(item[0])
+        ref = g if isinstance(g, torch.Tensor) else g[0]
+        rows, cols = ref.shape[-2:]
+        cd = resolve_dtype(ref, group_dtype(rows, cols, dtype, dtype_small))
+        by_dtype.setdefault(cd, []).append(item)
+    for cd, items in by_dtype.items():
+        for bucket in _bucket_small(items, waste=waste):
+            bucket["dtype"] = cd
+            yield bucket
+
+
 def zeropower_groups(
     groups, steps=5, eps=1e-7, *, group_small=True, small_n=256, chunk=None,
     max_pad_waste=1.5, dtype_small=None, **kw
@@ -613,7 +628,8 @@ def zeropower_groups(
     if not small:
         return outs
 
-    for bucket in _bucket_small(small, waste=max_pad_waste):
+    for bucket in _bucket_small_by_dtype(small, lambda i: groups[i], kw.get("dtype"),
+                                         dtype_small, waste=max_pad_waste):
         n_pad, m_pad = bucket["n"], bucket["m"]
         parts, spans = [], []
         at = 0
@@ -624,11 +640,11 @@ def zeropower_groups(
             spans.append((i, at, at + Xs.size(0), n, m, tr))
             at += Xs.size(0)
         U = zeropower_batched(torch.cat(parts, dim=0), steps, eps, chunk=chunk,
-                              **dict(kw, dtype=group_dtype(n_pad, m_pad, kw.get("dtype"),
-                                                           dtype_small)))
+                              **dict(kw, dtype=bucket["dtype"]))
         for (i, lo, hi, n, m, tr) in spans:
             piece = U[lo:hi, :n, :m]
-            outs[i] = (piece.transpose(1, 2) if tr else piece).clone()
+            result = (piece.transpose(1, 2) if tr else piece).clone()
+            outs[i] = result if isinstance(groups[i], torch.Tensor) else list(result.unbind(0))
     return outs
 
 

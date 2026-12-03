@@ -1,0 +1,113 @@
+Team 5: Newton-Schulz helper contract review
+==========================================
+
+Evidence boundary
+-----------------
+This review covers the supplied Team 5 repository. The public lab is not a
+reference for TSAI's private production working tree. External-lab comparison
+tests have been removed from this PR. Earlier 50/101/102/199-test totals that
+included public-lab comparisons are superseded by the commands below.
+Only TSAI can verify applicability/adoption against their private tree.
+
+Findings in v5/optim/ns_fast.py
+-----------------------------
+C1: zeropower_list drops dtype_small. A small matrix requested with bf16
+default and fp32 small policy returns bf16. Forward the policy to the batched
+implementation. Additional tests include fp16 and bf16 input/compute policies.
+C2: grouped helpers resolve compute dtype after padding, which can demote an
+original small fp32 group to bf16. Resolve each original group's dtype before
+padding and bucket compatible policies separately. The recorded mixed-policy
+fixture's max absolute difference versus separate execution is
+0.01413680613040924 before and zero after. This is fixture-specific.
+C3: the merged-small path returns a Tensor for list input, violating its
+documented container contract. Preserve the list and group/matrix order.
+C4: empty batched output preserves input dtype instead of compute dtype.
+Return an independent copy in the resolved compute dtype.
+No NS polynomial, coefficient, optimizer recipe or momentum/decay policy changes.
+The supplied builder does not call the corrected padded-group helpers; this
+is not a demonstrated default-training failure.
+
+Regression and dtype audit
+--------------------------
+Base a1591b66f1d06ecfa16bc6d9563c2de55a5876bd with the original 20-case
+regression file only: 10 failed, 10 passed in 3.28s (four defects, ten cases).
+The expanded test_ns_helper_contracts.py now contains 39 cases.
+test_ns_dtype_matrix.py adds 33 cases: fp16/bf16/fp32 input x compute x
+fused/unfused, with all three parameter-storage dtypes checked per case;
+aliases, zero/empty input and normalization before fp16 casting are included.
+test_ns_devices_schedules.py adds 97 cases per device: dtype/update policies,
+mixed-group padding policies, ten built-in schedules, explicit schedule
+expansion/margins and ignored steps when coefs selects the iteration count.
+Original-source comparisons and an independent fp64 polynomial expression
+check schedule behavior. No production model or external module is substituted.
+
+From the repository root, Python 3.12, torch 2.14.1+cpu:
+  python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_ns_helper_contracts.py tests/gates/test_ns_dtype_matrix.py tests/gates/test_ns_devices_schedules.py
+Observed: 169 passed, 97 skipped in 3.57s. The skips are CUDA cases only.
+  V5_ROOT=. python tests/gates/test_lr.py
+Expected recorded shipped gate: max_diff_vs_lab 0.0, mtp_schedule_ok True,
+LR_GATE_PASS. This gate uses the repository's bundled helper fixture only;
+the key's name is not a private-production parity claim.
+
+Dtype behavior: normalization accumulates in fp32; compute is explicitly
+fp16/bf16/fp32 (CPU auto bf16); updates cast to parameter dtype. Nonempty
+fp64 input is rejected by the existing fp32 norm operation. A torch.float64
+compute object with fp32 input works but is outside documented string choices.
+Fp64 reference arithmetic is not fp64 input support.
+Padding/batch/layout changes are not bit-identical in finite precision:
+seed-37 grouped bf16 versus separate execution differs by 0.03515625 with
+fp32 inputs and 0.02734375 with bf16 inputs. Original and candidate grouped
+outputs are bit-identical for those controls. Tests use explicit padded and
+batch-layout-matched references, not loose tolerances hiding those differences.
+
+CPU helper profile (torch 2.15.0+cpu; original recorded environment)
+-----------------------------------------------------------------
+  python tests/gates/profile_ns_helpers.py --output review/ns_helpers_cpu.json
+One thread, five warmups, 30 repeats, alternating before/after order, profiler
+separate from timing. Original source loaded from the base via git show.
+Case                 Base median ms    Candidate median ms
+homogeneous fp32          .54265             .53740
+mixed dtype policy      2.71205            2.00185
+list fp32                .50775             .52810
+Homogeneous outputs are bit-identical. Mixed changes dtype/work so is not an
+equal-precision speedup. List costs about .020 ms more in this local run.
+Matmul self CPU shares: 54.6%, 85.6%, 54.7% respectively. Raw shapes/results
+are in ns_helpers_cpu.json. No training-throughput speedup is claimed.
+
+Synthetic training integration
+------------------------------
+  python tests/gates/validate_ns_training.py --device cpu --steps 24 --repeats 3 --output review/ns_training_cpu.json
+This self-contained 1,792-parameter token classifier is explicitly synthetic:
+vocabulary 31, width 16, hidden 24, batch 2, sequence length 8. No private or
+public-lab model/data is used. The actual released grouping, optimizer builder,
+LRPeaks and WSD run forward/backward/update and serialized midpoint restore.
+Twelve configurations: two seeds x stock eager/stock graph/chunked eager x
+fp32/auto NS compute. Model/gradient storage fp32, no autocast, TF32 disabled,
+deterministic algorithms enabled. Three repetitions alternate order; timed
+regions exclude finite checks/checkpoint work and the first four steps.
+All twelve pass exact before/after loss, weights and optimizer-state checks,
+and exact serialized-resume checks. Loss 3.6022-3.6723 to 1.5531-1.6553 on the
+repeated synthetic batch. No consistent timing improvement. CPU graph mode
+uses the documented eager fallback. JSON includes full traces and samples.
+This is optimizer/scheduler integration, not production convergence/throughput.
+
+GPU commands and limits
+-----------------------
+  python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_ns_devices_schedules.py
+  python tests/gates/validate_ns_training.py --device cuda --steps 24 --repeats 3 --output review/ns_training_cuda.json
+The training script requires CUDA; it never silently falls back. Graph cases
+assert actual capture. CUDA outcomes must be recorded after execution.
+No NCCL/multi-node, private production model, full training recipe, data or
+convergence claim. Alternate schedules are tested at public helper APIs; the
+released builder does not expose a selector, so none is injected into it.
+
+Completed CUDA follow-up
+-------------------------
+Actual runtime torch 2.14.1+cu130, CUDA 13.0, cuDNN 9.24.0, RTX 3070 Laptop.
+Same device/helper/dtype command: 266 passed in 6.62s, zero skips (97 CUDA).
+Synthetic training: all twelve CUDA configurations pass exact before/after
+and serialized resume, including asserted actual graph capture/recapture.
+See ns_device_training_review.txt for exact commands, measured slower/faster
+rows, compatibility output and caveats; ns_training_cuda.json has raw data.
+CUDA is validated at this scope. Private production training, NCCL/multi-node
+and production convergence/performance remain unverified and are not claimed.
