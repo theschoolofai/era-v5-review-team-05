@@ -46,6 +46,12 @@ class LRPeaks:
         """Capture from a PRISTINE optimizer (lr = peak). Refuses an optimizer that apply() already scaled, or groups without a unique name."""
         if getattr(opt, "_v5_lr_scaled", False):
             raise ValueError("this optimizer was already scaled by apply(): a peak must not be captured from a live value")
+        # Team 5 review A3-1: the flag above lives on the optimizer OBJECT, so a fresh optimizer that loaded a checkpoint (the old bug's order) passed it with the
+        # scaled lr. A pristine optimizer has no state; one that stepped or loaded a checkpoint has. tests/review/test_lr_restore.py.
+        inner = [o for _, o in opt.named] if hasattr(opt, "named") else [opt]
+        if any(len(o.state) for o in inner):
+            raise ValueError("this optimizer already has state (it stepped or loaded a checkpoint): capture the peaks from a fresh optimizer, "
+                             "then restore them with LRPeaks.load_state_dict")
         peaks = {}
         for pg in opt.param_groups:
             name = pg.get("name")
@@ -61,16 +67,15 @@ class LRPeaks:
     def apply(self, opt, scale: float) -> None:
         if scale < 0:
             raise ValueError("scale must be >= 0")
-        seen = set()
-        for pg in opt.param_groups:
-            name = pg.get("name")
+        names = [pg.get("name") for pg in opt.param_groups]          # Team 5 review A3-2: check every group first, so a refused apply changes nothing
+        for name in names:
             if name not in self._peaks:
                 raise KeyError(f"param group {name!r} has no recorded peak")
-            pg["lr"] = self._peaks[name] * scale
-            seen.add(name)
+        if set(names) != set(self._peaks):
+            raise KeyError(f"groups without a param group: {sorted(set(self._peaks) - set(names))}")
+        for pg in opt.param_groups:
+            pg["lr"] = self._peaks[pg["name"]] * scale
         opt._v5_lr_scaled = True        # guard on the optimizer OBJECT (not in a param group: a custom group key is not restored by DCP and the library's scalar check flags it)
-        if seen != set(self._peaks):
-            raise KeyError(f"groups without a param group: {sorted(set(self._peaks) - seen)}")
 
     def state_dict(self) -> dict:
         return {"version": self.VERSION, "peaks": dict(self._peaks)}

@@ -66,6 +66,9 @@ def update_alpha(lr: float, rows: int, cols: int, rule: str) -> float:
 # kernels (torch.lerp / torch.where pick the same values as _foreach_lerp; gate tests/gates/test_muon_idle_guard.py). A zero NS input gives an exact zero NS
 # output (Frobenius normalisation 0 / (0 + eps), then odd polynomials), so masking the NS input is enough.
 # INTENDED (the lead 30 Nov, Team 5 #919 rule): an idle slice keeps its old momentum unchanged until it is active again (no decay while idle); gate G1 locks it.
+# EXACT ZERO ONLY: a slice with ANY non-zero gradient entry is active, however small, and NS normalises it to a full-size update (a slice whose gradient is all 1e-8 moves
+# as far as a fully active one; only below the NS eps, Frobenius norm ~1e-7, does the step fade). A routed expert with no tokens has an exactly-zero gradient, so it is
+# covered; near-zero gradients from elsewhere (for example a softmax router row of an unchosen expert) are not. tests/review/test_idle_guard.py pins both cases.
 def slice_active(gr: torch.Tensor) -> torch.Tensor:
     """bool mask, [E, 1, 1] for a 3-D stack, [1, 1] for a 2-D matrix: True where the slice has any non-zero gradient"""
     return gr.ne(0).flatten(-2).any(-1)[..., None, None]
