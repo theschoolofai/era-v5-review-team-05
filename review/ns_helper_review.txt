@@ -176,3 +176,24 @@ error is specific to its recorded fixture, not a general bf16 equality claim.
 No production code change was needed for these additional checks. CPU only;
 CUDA bf16 remains unvalidated. Prior 101-test compatibility count refers to
 the earlier 20-case focused suite and is not a rerun of the expanded suite.
+
+Remaining dtype matrix audit
+----------------------------
+Added tests/gates/test_ns_dtype_matrix.py (33 cases): fp16/bf16/fp32
+input x compute x fused/unfused, with parameter storage in all three dtypes
+inside each case. Checks single/list/batched/grouped entry points, zero slices,
+empty outputs, finite results, unchanged gradients and exact update casting.
+Also checks ten dtype aliases and finite fp32 gradients above fp16 range,
+which must normalize before casting. Equality references match batch layout:
+changing batch size may change backend rounding, even at fixed dtype.
+
+Fp64: nonempty fp64 input is rejected by the existing explicit fp32 norm
+operation. A torch.float64 compute object with fp32 input does work, but is
+outside the documented bf16/fp16/fp32 string choices. Independent fp64
+reference arithmetic must not be described as fp64 input support.
+
+V5_LAB=<pinned-checkout> python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_ns_dtype_matrix.py tests/gates/test_ns_helper_contracts.py tests/gates/test_lab_reference.py
+Observed: 102 passed in 4.24s (33 + 39 + 30). CPU torch 2.15.0 only.
+No new production change; dtype policy, rounding and backend limits remain
+explicit. This does not test every schedule, tiny-skip recipe, CUDA kernel,
+full-model convergence or training performance across dtypes.
