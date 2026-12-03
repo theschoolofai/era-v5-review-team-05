@@ -1,0 +1,153 @@
+Team 5: Newton-Schulz helper contracts
+=====================================
+
+The exported list/group helpers can ignore a requested compute dtype or
+change their promised output type when batching is enabled. This change
+repairs those helper contracts. The supplied builder does not call the
+padded-group helpers, so this is not a demonstrated default-training failure.
+
+Correctness
+-----------
+1. zeropower_list discarded dtype_small while forwarding small_n. With a
+   [4,6] matrix, dtype=bf16 and dtype_small=fp32, it returned bf16. Forward the
+   requested policy so list and batched entry points agree.
+2. zeropower_groups and muon_update_groups chose dtype after padding. A
+   [64,96] fp32-small group merged with an [80,96] bf16 group became bf16 too.
+   Partition buckets by each original group's resolved dtype, then pad within
+   those buckets. The polynomial/coefficients are unchanged.
+3. zeropower_groups promises a list back for a list input, but returned a
+   Tensor on its merged-small path. Preserve input container convention and
+   group/batch order. Numeric homogeneous outputs stay unchanged in the
+   measured controls.
+4. Empty batched inputs returned their input dtype despite an explicit or
+   automatic compute-dtype policy. Return a copy in the same resolved dtype
+   as a nonempty call. Empty list/group inputs still return empty lists.
+
+Regression evidence
+-------------------
+Base: a1591b66f1d06ecfa16bc6d9563c2de55a5876bd.
+  python -m pytest -q -p no:cacheprovider --tb=line tests/gates/test_ns_helper_contracts.py
+Original code, with the new test file only: 10 failed, 10 passed in 3.28s.
+Those are ten cases exposing four contract issues, not ten distinct defects.
+Candidate: all 20 cases pass. Additional checks cover non-contiguous inputs,
+tall/wide matrices, fused/non-fused kernels, zero slices, chunk/batch order,
+input immutability, mixed list/stack groups, and an independent fp64 polynomial
+reference for the fp32 core. No implementation is replaced by a mock.
+
+Pinned lab comparison and seven-file context
+--------------------------------------------
+Lab commit: 17450ab30f720b689b317ffeb63805eb587f6767.
+https://github.com/theschoolofai/era-v5-lab/tree/17450ab30f720b689b317ffeb63805eb587f6767
+Reference files:
+  teams/05-architecture/harness/week2/optim.py
+  teams/05-architecture/harness/week2/MUON_IDLE_GUARD.md
+  teams/05-architecture/harness/week2/OPTIMIZER_GROUPING.md
+  teams/06-performance/models/optim.py
+
+Use a separate clean checkout; no edits to lab code are required:
+  git clone --filter=blob:none https://github.com/theschoolofai/era-v5-lab.git <lab-folder>
+  git -C <lab-folder> checkout 17450ab30f720b689b317ffeb63805eb587f6767
+  V5_LAB=<lab-folder> python -m pytest -q -p no:cacheprovider tests/gates/test_lab_reference.py
+PowerShell: set $env:V5_LAB to that checkout before invoking Python.
+With V5_LAB unset, the optional reference tests explicitly skip; no fake lab
+implementation is substituted. The tests assert the pinned commit and check
+that the two optimizer sources are not modified.
+
+Observed: 30 passed in 3.79s. Tests compare actual implementations:
+- optim.py: stock NS matches pinned Team 5 and Team 6 NS functions; plain
+  2-D Muon updates/populated idle state match for fp32/bf16 parameters and
+  both Nesterov settings. Warmup/decay tiny-model updates and restored runs
+  match through the actual builders with settings aligned explicitly.
+- groups.py: production's named AdamW exceptions intentionally differ from
+  the lab's shape-only grouping. They are not treated as parity failures.
+- sched/lr.py: WSD values match the actual lab at totals 1/2/7/100/1000.
+  Separate LRPeaks storage replaces the lab's base_lr-in-group design.
+- muon_shard.py, muon_zero.py, muon_overlap.py: no matching files under these
+  names exist in the pinned lab tree. They extend the plain Muon contract;
+  their conditional findings are outside this focused implementation change.
+- ns_fast.py: its stated newton_schulz_fast.py source is explicitly described
+  as not landed in the lab. No matching file was found in the pinned tree.
+  Its fp32 core is checked against an independent double-precision expression;
+  the helpers are checked against their own documented dtype/type contracts.
+
+The lab retains lazy state for a first all-zero gradient; the release's graph
+path allocates zero buffers. We check unchanged weights and identical next
+activation, while recognizing that documented allocation difference.
+Scalar-vs-foreach decay rounding is not changed: the direct pinned-lab Muon
+API is the reference for that comparison. No update to optim.py is included.
+
+Compatibility with existing Team 5 PRs
+--------------------------------------
+PR #1 head: 630190c303931a2b2f747a0e42e2fdbba9105380.
+PR #2 head: 91ab84d318c9c836cb0d7850a21e76b67a388269.
+The combined verification checkout starts at #2, applies #1's diff, then
+adds this ns_fast.py and the two test files. No teammate source is copied
+into this commit. PR #1's imports/group text and PR #2's LRPeaks/comment
+changes remain their contributions.
+
+  V5_LAB=<lab-folder> V5_ROOT=. OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_review_edges.py tests/review tests/gates/test_ns_helper_contracts.py tests/gates/test_lab_reference.py
+Observed: 101 passed in 11.62s (9 + 42 + 20 + 30).
+  V5_ROOT=. python tests/gates/test_lr.py
+  {'max_diff_vs_lab': 0.0, 'mtp_schedule_ok': True}
+  LR_GATE_PASS
+The shipped gate uses its bundled reference snapshot. The optional tests
+above additionally compare the actual pinned public lab checkout.
+
+Focused branch checks:
+  V5_LAB=<lab-folder> python -m pytest -q -p no:cacheprovider tests/gates/test_ns_helper_contracts.py tests/gates/test_lab_reference.py
+Observed: 50 passed in 3.95s. No known expected failures are included in this
+focused suite. Broader distributed work is separate.
+
+git diff --check: clean.
+Environment: Python 3.12, torch 2.15.0+cpu, pytest 9.2.0, NumPy 2.5.5,
+PyYAML 6.0.4. Lab-parity tests import actual lab modules, including perfkit.
+
+Speed: before/after helper profile
+----------------------------------
+  python tests/gates/profile_ns_helpers.py --output review/ns_helpers_cpu.json
+The script loads the original ns_fast.py from the pinned base with git show
+and invokes its real functions, then compares the current helper. Synthetic
+inputs, CPU, one Torch thread, five warmups and 30 repeats; timing order
+alternates. Profiling is a separate call outside the measured medians.
+
+Case                    Base median ms   Candidate median ms
+homogeneous fp32             .54265             .53740
+mixed dtype policy         2.71205            2.00185
+list fp32                    .50775             .52810
+
+These are local measurements, not a training speedup claim. The list case
+costs about .020 ms more in this run. Splitting policies changes the mixed
+case's dtype/work, so its faster time is not an equal-precision speedup.
+Homogeneous tensor and list numeric outputs are bit-identical before/after.
+Mixed-policy max absolute error vs separate per-group execution goes from
+.01413680613040924 to zero in this fixture. That is a contract correction,
+not a proposed precision recipe. Complete figures and input shapes are in
+review/ns_helpers_cpu.json.
+
+What dominates: bmm/baddbmm self CPU time is about 54.6% (homogeneous), 85.6%
+(mixed), 54.7% (list) of the separate candidate profiling calls. Copy/padding
+and elementwise work are the remaining visible costs. No GPU memory numbers
+or end-to-end training throughput are inferred from this CPU profile.
+
+Dtype audit
+-----------
+The fixtures use fp32 input gradients. CPU auto returns bf16; explicit fp32
+returns fp32. dtype_small selects the original small matrix's compute dtype;
+zero padding must not override it. Empty outputs obey that same rule. Inputs
+are not mutated. List/stack ordering and dtype are checked directly.
+
+The NS core's normalization norm is explicitly accumulated in fp32; the
+normalised tensor and polynomial work use the selected compute dtype. The
+update helper casts outputs to each parameter's dtype when adding them.
+The independent test reference uses fp64 deliberately. Fast NS is not claimed
+to accept fp64 inputs: its explicit fp32 vector norm currently rejects that
+narrowing. Stored optimizer momentum and scalar-decay policy are not changed.
+
+Limits
+------
+CPU only. No CUDA/NCCL, CUDA graph, full production model or omitted v5.dist
+wrapper is validated here. The builder's main path does not use the padded-
+group helpers. The helper's batching/precision API still deserves consistent
+behavior, but no failure of the production default configuration is claimed.
+No coefficient, learning-rate recipe, model size or sequence length is changed
+or assumed. No credit/adoption or performance claim exceeds the evidence.
