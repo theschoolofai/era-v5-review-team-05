@@ -6,6 +6,7 @@ import copy
 import io
 import json
 import os
+import re
 from pathlib import Path
 import statistics
 import subprocess
@@ -85,7 +86,8 @@ def run(model_cls,module,device,seed,config,steps,resume):
             stream=io.BytesIO()
             torch.save(dict(model=model.state_dict(),optimizer=opts.state_dict(),peaks=peaks.state_dict()),stream)
             stream.seek(0)
-            saved=torch.load(stream,map_location=device,weights_only=False)
+            # Stage deserialization on CPU: do not move AdamW's CPU step counter to CUDA.
+            saved=torch.load(stream,map_location='cpu',weights_only=False)
             model,opts,peaks=make(model_cls,device,seed,config)
             model.load_state_dict(saved['model'])
             opts.load_state_dict(saved['optimizer'])
@@ -165,7 +167,9 @@ def main():
                   fixture="synthetic token classifier",spec=SPEC,batch_size=2,steps=args.steps,repeats=args.repeats,
                   gpu=torch.cuda.get_device_name() if args.device=='cuda' else None,
                   caveat='Synthetic fixture using released optimizer/scheduler only; no external lab, production model, corpus, scale or convergence claim.')
-    Path(args.output).write_text(json.dumps(dict(metadata=metadata,results=results),indent=2)+'\n')
+    text=json.dumps(dict(metadata=metadata,results=results),indent=2)
+    text=re.sub(r"\[\s*\n\s*([-+0-9.eE,\s]+)\n\s*\]", lambda m: "["+" ".join(m.group(1).split())+"]", text)
+    Path(args.output).write_text(text+'\n')
 
 
 if __name__=='__main__':

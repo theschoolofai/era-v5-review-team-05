@@ -1,4 +1,57 @@
-The authoritative scope, commands, dtype limits and synthetic training
-validation are now consolidated in review/ns_helper_review.txt.
-External public-lab parity is not used as production evidence.
-GPU results, when available, will be appended with actual environment/output.
+CUDA validation of the released Team 5 code
+=========================================
+
+Environment actually run: Python 3.12, torch 2.14.1+cu130, CUDA build 13.0,
+cuDNN 9.24.0 (92400), RTX 3070 Laptop GPU (8 GiB), NVIDIA driver 617.42.
+This is not the earlier proposed torch 2.5.1/CUDA 12.1 environment.
+TF32 disabled for matmul and cuDNN; no autocast. Deterministic training
+algorithms enabled; CUBLAS_WORKSPACE_CONFIG=:4096:8.
+
+Exact test command:
+  python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_ns_devices_schedules.py tests/gates/test_ns_helper_contracts.py tests/gates/test_ns_dtype_matrix.py
+Observed: 266 passed in 6.62s, no skipped CUDA cases.
+97 cases execute on CUDA, the other 169 on CPU in this CUDA-enabled build.
+All ten built-in NS schedule names and fp16/bf16/fp32 input/compute/storage
+checks pass. Named/explicit schedule and original-source comparisons remain
+bit-identical for matching paths; independent fp64 polynomial checks pass.
+
+Exact GPU training command:
+  python tests/gates/validate_ns_training.py --device cuda --steps 24 --repeats 3 --output review/ns_training_cuda.json
+Observed: all twelve configurations pass bit-exact before/after loss traces,
+weights and optimizer-state/counters, and serialized midpoint restore versus
+uninterrupted training. Four graph configurations (two seeds x fp32/auto)
+assert actual capture; warmup and recapture after restore execute successfully.
+The harness stages deserialization on CPU so AdamW CPU step counters are not
+unconditionally moved to CUDA. This is a harness correction, not a source fix.
+CUDA loss on the synthetic batch ends at 1.55385-1.65661 from 3.6022-3.6723.
+
+Synthetic-training timing, ms per complete step:
+Configuration          Original       Candidate
+chunked/eager/auto        5.6614          5.2729
+chunked/eager/fp32        5.6074          5.4803
+stock/eager/auto          5.9917          5.8271
+stock/eager/fp32          5.3851          5.4427
+stock/graph/auto          1.5870          1.6930
+stock/graph/fp32          1.5636          1.8551
+Each row is the median of two seed medians (the average for two values), each
+seed median aggregates three alternating before/after repetitions. First
+four steps are excluded, and CUDA is synchronized at each timed boundary.
+Raw per-run samples/traces are in ns_training_cuda.json. These are observed
+local timings, including slower candidate graph rows; no speedup or causal
+performance regression is claimed. Stock computation does not call ns_fast;
+the changed padded-group paths are not used by the builder. This small
+launch-bound fixture cannot establish production performance. Raw allocator
+peaks include live reference states/graph pools; they are not incremental
+optimizer-memory measurements and are not used to claim memory savings.
+
+Source-only teammate compatibility on torch 2.14.1+cpu:
+  V5_ROOT=. python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_review_edges.py tests/review tests/gates/test_ns_devices_schedules.py tests/gates/test_ns_dtype_matrix.py tests/gates/test_ns_helper_contracts.py
+Observed: 220 passed, 97 skipped in 10.83s. The checkout starts at PR #2
+91ab84d318c9c836cb0d7850a21e76b67a388269 and applies PR #1's diff at
+630190c303931a2b2f747a0e42e2fdbba9105380, then this implementation/tests.
+Those source changes are not included in PR #3. No external lab is used.
+
+Boundary: these are released-code contracts and a 1,792-parameter synthetic
+optimizer/scheduler integration loop, not TSAI's private production training
+model, data or recipe. There is no private-tree parity, production convergence,
+NCCL/multi-node or adoption claim. TSAI must verify against their own tree.

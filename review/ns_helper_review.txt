@@ -100,3 +100,14 @@ assert actual capture. CUDA outcomes must be recorded after execution.
 No NCCL/multi-node, private production model, full training recipe, data or
 convergence claim. Alternate schedules are tested at public helper APIs; the
 released builder does not expose a selector, so none is injected into it.
+
+Completed CUDA follow-up
+-------------------------
+Actual runtime torch 2.14.1+cu130, CUDA 13.0, cuDNN 9.24.0, RTX 3070 Laptop.
+Same device/helper/dtype command: 266 passed in 6.62s, zero skips (97 CUDA).
+Synthetic training: all twelve CUDA configurations pass exact before/after
+and serialized resume, including asserted actual graph capture/recapture.
+See ns_device_training_review.txt for exact commands, measured slower/faster
+rows, compatibility output and caveats; ns_training_cuda.json has raw data.
+CUDA is validated at this scope. Private production training, NCCL/multi-node
+and production convergence/performance remain unverified and are not claimed.
