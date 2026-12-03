@@ -1,0 +1,97 @@
+{
+ "team": "team05-architecture",
+ "files": [
+  {
+   "file": "v5/optim/optim.py",
+   "lines": 322,
+   "sha256": "391ec66c144522c33844900cd9ee97809b6739c53555407809fb0749e71c993b",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "v5/optim/groups.py",
+   "lines": 94,
+   "sha256": "daf2330f854c089c384c170f5bec588c5977610762e40f749ab57d512a75f2c2",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "v5/optim/muon_zero.py",
+   "lines": 342,
+   "sha256": "e4703b25042dc7be2413084be6122c80aaf44c68ded04589565448433d62f3fb",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "v5/optim/muon_shard.py",
+   "lines": 95,
+   "sha256": "87d5badf71ea28ca652f1576fc334584a485a6738df40b43d38ad310301a9d60",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "v5/optim/muon_overlap.py",
+   "lines": 98,
+   "sha256": "c4231debb454f400663e13180e01d47fb76cc493de1a7b23c53636638fefd9cc",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "v5/optim/ns_fast.py",
+   "lines": 646,
+   "sha256": "f6059bffce792197f43667d1e9c2f41cefac08aa27dab1df9147fc903125f904",
+   "rewritten": false,
+   "kind": "module"
+  },
+  {
+   "file": "v5/sched/lr.py",
+   "lines": 100,
+   "sha256": "3688a1b231aa90eb58a5395f63f9b321d1bbc1d9979166410dccdc7d08381c46",
+   "rewritten": true,
+   "kind": "module"
+  },
+  {
+   "file": "tests/ref/lab_optim.py",
+   "lines": 248,
+   "sha256": "f457114c03c7e059193987a47ec88e098a0cfff60af0ea49dfa6e7744119d8cc",
+   "rewritten": true,
+   "kind": "helper"
+  },
+  {
+   "file": "v5/__init__.py",
+   "lines": 1,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "rewritten": false,
+   "kind": "helper"
+  },
+  {
+   "file": "v5/optim/__init__.py",
+   "lines": 1,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "rewritten": false,
+   "kind": "helper"
+  },
+  {
+   "file": "v5/sched/__init__.py",
+   "lines": 1,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "rewritten": false,
+   "kind": "helper"
+  },
+  {
+   "file": "tests/gates/test_lr.py",
+   "lines": 10,
+   "sha256": "8d57fa9dfdbc5d08a49316d0c5cae3d27cb2c62f8827202039f91007d33f25d5",
+   "rewritten": true,
+   "kind": "test"
+  },
+  {
+   "file": "README.md",
+   "lines": 45,
+   "sha256": "f5fdaec0602cb4bc2fbc24a1e07338832ecbb69654356d8fa456e4e49e239c6b",
+   "rewritten": false,
+   "kind": "readme"
+  }
+ ],
+ "missing": []
+}
