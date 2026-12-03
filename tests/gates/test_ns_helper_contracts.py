@@ -21,23 +21,26 @@ def test_ns_chunks_preserve_input_and_batch_order(shape, fuse):
     assert result.data_ptr() != g.data_ptr()
 
 
-def test_ns_list_respects_small_matrix_dtype():
-    gs = [torch.ones(4, 6), torch.ones(4, 6)]
+@pytest.mark.parametrize("input_dtype", [torch.float32, torch.bfloat16])
+def test_ns_list_respects_small_matrix_dtype(input_dtype):
+    gs = [torch.ones(4, 6, dtype=input_dtype), torch.ones(4, 6, dtype=input_dtype)]
     result = ns_fast.zeropower_list(gs, dtype="bf16", dtype_small="fp32")
     assert all(u.dtype == torch.float32 for u in result)
 
 
-def test_ns_grouping_preserves_list_return_contract():
-    gs = [torch.ones(4, 6), torch.ones(4, 6)]
+@pytest.mark.parametrize("input_dtype", [torch.float32, torch.bfloat16])
+def test_ns_grouping_preserves_list_return_contract(input_dtype):
+    gs = [torch.ones(4, 6, dtype=input_dtype), torch.ones(4, 6, dtype=input_dtype)]
     result = ns_fast.zeropower_groups([gs], dtype="fp32", group_small=True)
     assert isinstance(result[0], list)
     assert len(result[0]) == len(gs)
 
 
 @pytest.mark.parametrize("update", [False, True])
-def test_ns_padding_preserves_per_group_dtype_policy(update):
+@pytest.mark.parametrize("input_dtype", [torch.float32, torch.bfloat16])
+def test_ns_padding_preserves_per_group_dtype_policy(update, input_dtype):
     torch.manual_seed(37)
-    gs = [torch.randn(1, 64, 96), torch.randn(1, 80, 96)]
+    gs = [torch.randn(1, 64, 96).to(input_dtype), torch.randn(1, 80, 96).to(input_dtype)]
     if not update:
         expected = ns_fast.zeropower_groups(gs, group_small=False, dtype="bf16", dtype_small="fp32")
         actual = ns_fast.zeropower_groups(gs, group_small=True, dtype="bf16", dtype_small="fp32")
@@ -56,12 +59,24 @@ def test_ns_padding_preserves_per_group_dtype_policy(update):
 
 
 @pytest.mark.parametrize("group_small", [False, True])
-def test_ns_mixed_group_order_and_containers(group_small):
+@pytest.mark.parametrize("input_dtype", [torch.float32, torch.bfloat16])
+@pytest.mark.parametrize("compute_dtype", ["fp32", "bf16", None])
+def test_ns_mixed_group_order_and_containers(group_small, input_dtype, compute_dtype):
     torch.manual_seed(37)
-    groups = [torch.randn(2, 4, 6), list(torch.randn(1, 5, 7).unbind(0)), torch.randn(3, 6, 4)]
-    expected = [ns_fast.zeropower_batched(g if torch.is_tensor(g) else torch.stack(g), dtype="fp32")
+    groups = [torch.randn(2, 4, 6).to(input_dtype), list(torch.randn(1, 5, 7).to(input_dtype).unbind(0)), torch.randn(3, 6, 4).to(input_dtype)]
+    expected = [ns_fast.zeropower_batched(g if torch.is_tensor(g) else torch.stack(g), dtype=compute_dtype)
                 for g in groups]
-    actual = ns_fast.zeropower_groups(groups, dtype="fp32", group_small=group_small, chunk=2)
+    if group_small and compute_dtype in ("bf16", None):
+        # bf16 padding is algebraically equivalent, but not bit-identical to
+        # unpadded matmul. Use the same padded arithmetic as the oracle; do not
+        # hide the existing rounding difference behind a loose tolerance.
+        # Explicit fixture bucket order: the two 4x6 groups, then 5x7.
+        stacks = [g if torch.is_tensor(g) else torch.stack(g) for g in groups]
+        oriented = [stacks[0], stacks[2].transpose(1, 2), stacks[1]]
+        padded = [torch.nn.functional.pad(g, (0, 7-g.shape[2], 0, 5-g.shape[1])) for g in oriented]
+        ref = ns_fast.zeropower_batched(torch.cat(padded), dtype=compute_dtype, chunk=2)
+        expected = [ref[:2, :4, :6], ref[5:6, :5, :7], ref[2:5, :4, :6].transpose(1, 2)]
+    actual = ns_fast.zeropower_groups(groups, dtype=compute_dtype, group_small=group_small, chunk=2)
     for inp, out, ref in zip(groups, actual, expected):
         assert torch.is_tensor(out) == torch.is_tensor(inp)
         value = out if torch.is_tensor(out) else torch.stack(out)
@@ -99,13 +114,17 @@ def test_empty_list_and_empty_stack_contract():
 
 
 @pytest.mark.parametrize("small_n,expected", [(2,torch.bfloat16),(8,torch.float32)])
-def test_list_forwards_small_matrix_threshold(small_n,expected):
-    result=ns_fast.zeropower_list([torch.ones(4,6)],dtype="bf16",dtype_small="fp32",small_n=small_n)
+@pytest.mark.parametrize("input_dtype", [torch.float32, torch.bfloat16])
+def test_list_forwards_small_matrix_threshold(small_n,expected,input_dtype):
+    result=ns_fast.zeropower_list([torch.ones(4,6,dtype=input_dtype)],dtype="bf16",dtype_small="fp32",small_n=small_n)
     assert result[0].dtype==expected
 
 
 @pytest.mark.parametrize("input_dtype,compute_dtype,expected", [
     (torch.float32,None,torch.bfloat16),
+    (torch.bfloat16,None,torch.bfloat16),
+    (torch.bfloat16,"bf16",torch.bfloat16),
+    (torch.float32,"bf16",torch.bfloat16),
     (torch.bfloat16,"fp32",torch.float32),
     (torch.float32,"fp16",torch.float16)])
 def test_empty_stack_uses_same_compute_dtype_as_nonempty(input_dtype,compute_dtype,expected):

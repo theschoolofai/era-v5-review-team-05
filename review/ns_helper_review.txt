@@ -151,3 +151,28 @@ group helpers. The helper's batching/precision API still deserves consistent
 behavior, but no failure of the production default configuration is claimed.
 No coefficient, learning-rate recipe, model size or sequence length is changed
 or assumed. No credit/adoption or performance claim exceeds the evidence.
+
+Bf16 follow-up validation
+------------------------
+Reread upstream main README: the requested dtype audit includes fp32, bf16,
+fp64 and casts. Expanded the focused suite from 20 to 39 cases, adding bf16
+input tensors to list dtype forwarding, container preservation, mixed-policy
+padding and parameter updates; mixed containers now exercise explicit bf16,
+fp32 and automatic compute. Empty bf16/auto cases are included.
+
+python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_ns_helper_contracts.py tests/gates/test_lab_reference.py
+With the pinned V5_LAB checkout: 69 passed in 4.00s (39 focused + 30 lab).
+
+Bf16 rounding limit: for seed 37 and groups [2,4,6], [1,5,7], [3,6,4],
+CPU grouped/padded bf16 versus separate unpadded execution differs by max
+absolute 0.03515625 with fp32 inputs and 0.02734375 with bf16 inputs. Both
+original base and candidate produce those same differences; candidate and
+base grouped outputs are bit-identical. This is not introduced by the fix.
+The ordering/container bf16 check uses an explicit padded batch/chunk oracle
+with strict tolerances, rather than relaxing tolerances against unpadded
+arithmetic. Algebraic equivalence under zero padding does not guarantee
+bit-identical finite-precision execution. The earlier zero mixed-policy
+error is specific to its recorded fixture, not a general bf16 equality claim.
+No production code change was needed for these additional checks. CPU only;
+CUDA bf16 remains unvalidated. Prior 101-test compatibility count refers to
+the earlier 20-case focused suite and is not a rerun of the expanded suite.
