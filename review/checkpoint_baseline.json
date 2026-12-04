@@ -1,0 +1,300 @@
+[
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "after_get_barrier",
+        "state_entries": 1,
+        "state_bytes": 32,
+        "get_ms": 0.18339999951422215,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 1,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "after_get_barrier",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 2.419699914753437,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 1,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 2.3291000397875905,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 3,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "after_get_barrier",
+        "state_entries": 1,
+        "state_bytes": 16,
+        "get_ms": 0.18209998961538076,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 1,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 2,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "after_get_barrier",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.20340003538876772,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 1,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "after_get_barrier",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.17629994545131922,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 1,
+        "phase": "after_get_barrier",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.17469993326812983,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      },
+      {
+        "rank": 2,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "error_type": "RuntimeError",
+        "error": "collective timed out or peer closed connection"
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "graph",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.17380004283040762,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.16920000780373812,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": null,
+        "error_type": "RuntimeError",
+        "error": "OverlapMuon: a Muon parameter has a grad but its bucket hook did not run (call through the DDP model)"
+      },
+      {
+        "rank": 1,
+        "phase": "checkpoint_get",
+        "state_entries": 0,
+        "state_bytes": null,
+        "error_type": "RuntimeError",
+        "error": "OverlapMuon: a Muon parameter has a grad but its bucket hook did not run (call through the DDP model)"
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.4860000917688012,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.5463000852614641,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.18030009232461452,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.17960008699446917,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17390004359185696,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  }
+]

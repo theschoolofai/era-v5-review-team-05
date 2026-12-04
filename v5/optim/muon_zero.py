@@ -42,6 +42,9 @@ class ZeroMuon(ShardedMuon):
             for p in g["params"]:
                 if p.grad is None: continue
                 if p.ndim not in (2, 3): raise ValueError(f"Muon parameter must be 2-D or 3-D, got {tuple(p.shape)}")
+                # Mark initialized ranks even when this parameter has no owned slots.
+                # DCP otherwise performs a dummy collective step on empty ranks only.
+                self.state.setdefault(p, {})
                 by_shape.setdefault((tuple(p.shape), p.dtype), []).append(p)
             for (shape, _), ps in by_shape.items():
                 rows, cols = (shape[-1], shape[-2]) if g.get("in_out", False) else (shape[-2], shape[-1])
@@ -121,6 +124,9 @@ class ZeroMuon(ShardedMuon):
             for p in g["params"]:
                 if p.grad is None: continue
                 if p.ndim not in (2, 3): raise ValueError(f"Muon parameter must be 2-D or 3-D, got {tuple(p.shape)}")
+                # Mark initialized ranks even when this parameter has no owned slots.
+                # DCP otherwise performs a dummy collective step on empty ranks only.
+                self.state.setdefault(p, {})
                 by_shape.setdefault((tuple(p.shape), p.dtype), []).append(p)
             for (shape, _), ps in by_shape.items():
                 if g["weight_decay"]: guarded_decay_(ps, 1 - g["lr"] * g["weight_decay"])
@@ -217,7 +223,10 @@ class ZeroAdamW(torch.optim.AdamW):
             for g, ps in zip(self.param_groups, full): g["params"] = ps
         for r, ps in enumerate(self._by_owner):           # owner -> everyone, one flat buffer per owner and dtype
             by_dt: Dict[torch.dtype, list] = {}
-            for p in ps: by_dt.setdefault(p.dtype, []).append(p)
+            for p in ps:
+                # Empty metadata keeps DCP initialization symmetric; tensors stay owned.
+                if p.grad is not None: self.state.setdefault(p, {})
+                by_dt.setdefault(p.dtype, []).append(p)
             for dt, qs in by_dt.items():
                 flat = torch.cat([q.detach().reshape(-1) for q in qs]) if r == self._rank else torch.empty(sum(q.numel() for q in qs), dtype=dt, device=qs[0].device)
                 coll.broadcast(flat, src=r)

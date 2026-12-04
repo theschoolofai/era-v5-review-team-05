@@ -1,0 +1,307 @@
+[
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 32,
+        "get_ms": 0.17880008090287447,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17289991956204176,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 1.5702999662607908,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 1.4933999627828598,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 3,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 16,
+        "get_ms": 0.17349992413073778,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17450004816055298,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17959997057914734,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.17730006948113441,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17340003978461027,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.21869991905987263,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.2133999951183796,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.2068999456241727,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "graph",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.1743000466376543,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.17150002531707287,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": null,
+        "get_ms": 0.44790003448724747,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": null,
+        "get_ms": 0.44570001773536205,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.49620005302131176,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.4914000164717436,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.18820003606379032,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.19010005053132772,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.18149998504668474,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  }
+]
