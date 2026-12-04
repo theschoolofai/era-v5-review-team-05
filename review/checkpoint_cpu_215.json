@@ -1,0 +1,307 @@
+[
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 32,
+        "get_ms": 0.2834999468177557,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.2539000706747174,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 2,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 2.056499943137169,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 2.027299953624606,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_adamw",
+    "world": 3,
+    "shape": [
+      4
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 16,
+        "get_ms": 0.19839999731630087,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.28709997422993183,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.28719997499138117,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.20840007346123457,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.2188000362366438,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.bfloat16",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.20629994105547667,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 48,
+        "get_ms": 0.20240002777427435,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.2117999829351902,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_muon",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "graph",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.22190005984157324,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.21129997912794352,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": null,
+        "get_ms": 0.8590000215917826,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": null,
+        "get_ms": 1.0543001117184758,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 2,
+    "shape": [
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": true,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.5149999633431435,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 0,
+        "state_bytes": 0,
+        "get_ms": 0.5158999701961875,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  },
+  {
+    "kind": "zero_overlap",
+    "world": 3,
+    "shape": [
+      2,
+      4,
+      6
+    ],
+    "dtype": "torch.float32",
+    "impl": "eager",
+    "fresh": false,
+    "ranks": [
+      {
+        "rank": 0,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.45789999421685934,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 1,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 96,
+        "get_ms": 0.4458000184968114,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      },
+      {
+        "rank": 2,
+        "phase": "complete",
+        "state_entries": 1,
+        "state_bytes": 0,
+        "get_ms": 0.23150001652538776,
+        "roundtrip": true,
+        "next_update_matches_plain": true
+      }
+    ]
+  }
+]

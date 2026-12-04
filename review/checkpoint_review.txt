@@ -1,0 +1,137 @@
+Team 5: distributed optimizer checkpoint initialization
+======================================================
+
+Scope and findings
+------------------
+Reviewed against upstream main a1591b66f1d06ecfa16bc6d9563c2de55a5876bd and
+its README. Production changes are confined to two of the seven listed files:
+v5/optim/muon_zero.py and v5/optim/muon_overlap.py. No external lab reference,
+private model, production size or sequence length is assumed.
+
+C1. After a step and clearing gradients, an empty-owner ZeroAdamW rank (or
+ZeroMuon eager rank) has a false-valued optimizer.state. PyTorch DCP's public
+get/set APIs initialize empty state with zero gradients and lr=0 by invoking
+step(). Ranks with tensor state skip that invocation, while empty ranks enter
+the optimizer's broadcast/all_gather. The collective sequences diverge.
+The CPU reproduction times out at the configured eight-second group timeout.
+Even a fresh ZeroAdamW getter can succeed once and diverge on repeated get/set.
+
+Fix: retain empty per-parameter state dictionaries for active replicated
+parameters on non-owners. Momentum/moment tensors remain owner-only. A no-grad
+step and static owner_plan do not initialize state. Metadata is maintained in
+both ZeroMuon step implementations; the normal graph zero_grad path already
+keeps gradient tensors and is a passing control, not a demonstrated failure.
+Empty metadata follows the layout already used by ZeroOverlapMuon.
+
+C2. A fresh OverlapMuon rejects DCP initialization because no DDP bucket hook
+ran. Its ZeroOverlapMuon counterpart already handles this initialization.
+Fix: only an empty slot with lr=0 and an exactly-zero gradient may initialize
+its zero momentum buffer outside the hook, without updating weights or using
+collectives. Nonzero lr, nonzero gradients and populated slots still reject a
+missing hook. Existing populated momentum cannot be reset by this exception.
+
+Tests and exact reproduction
+-----------------------------
+Dependency environment: Python 3.12, torch 2.14.1+cpu, pytest 9.2.0. Also run
+with torch 2.15.0+cpu. No model/data package is required.
+
+  python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_checkpoint_contracts.py
+
+On unchanged main with this regression file only:
+  6 failed, 7 passed in 88.41s.
+Candidate on torch 2.14.1+cpu:
+  13 passed in 45.27s.
+Candidate on torch 2.15.0+cpu:
+  13 passed in 75.76s (final rerun after deferring checkpoint imports).
+
+Before/after: create a separate baseline worktree at a1591b6 and copy only
+tests/gates/test_checkpoint_contracts.py into it, then run the same command.
+The six failing cases demonstrate two defects, not six separate bugs.
+
+Nine multi-process scenarios use actual DDP and actual DCP get/save/load/set,
+with model/optimizer tensors written to checkpoint files. They cover two and
+three ranks, an empty-owner rank, fp32/bf16 parameters and state, 2-D matrices,
+3-D expert stacks, fresh/repeated initialization and post-step extraction.
+Fresh steps without gradients leave state uninitialized. Trained extraction
+does not alter state/counters or weights. The next restored distributed update
+and optimizer state are bit-identical to an uninterrupted distributed run.
+Independent plain Muon/AdamW checks use known averaged gradients; numerical
+tolerances apply only to this different-batch-layout reference comparison
+(fp32 rtol 1e-5/atol 1e-7, bf16 rtol .008/atol 1e-7).
+Four further cases check static ownership remains pristine and invalid
+missing-hook steps still raise without changing weights or existing state.
+LRPeaks uses its separate state channel; no private checkpoint adapter is used.
+
+The release omits v5.dist. Spawned tests alias only that missing transport
+wrapper to real torch.distributed, and leave an actual available wrapper alone.
+No optimizer, DDP or DCP implementation is mocked. Checkpoint imports are local
+to workers, avoiding collection-time overhead in unrelated spawn tests.
+
+Sanitized per-rank evidence (set CHECKPOINT_REVIEW_OUTPUT to regenerate):
+  review/checkpoint_baseline.json
+  review/checkpoint_cpu.json
+  review/checkpoint_cpu_215.json
+
+Compatibility
+-------------
+233 passed, 97 skipped in 93.33s. The skips are PR #3 CUDA parametrizations in this CPU run; checkpoint tests do not silently skip NCCL.
+Verification includes PR #1 at 630190c303931a2b2f747a0e42e2fdbba9105380,
+PR #2 at 91ab84d318c9c836cb0d7850a21e76b67a388269, and PR #3 implementation
+at 5da2768a5f95baa72507554d20e9f8c90eeabe7a. Their changes are not included
+in this PR. PR #1's lazy _coll() spelling is retained in the combined checkout;
+only corresponding patch-context names were adapted when applying this diff.
+
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 V5_ROOT=. python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_review_edges.py tests/review tests/gates/test_ns_helper_contracts.py tests/gates/test_ns_dtype_matrix.py tests/gates/test_ns_devices_schedules.py tests/gates/test_checkpoint_contracts.py
+PowerShell: set the three environment variables before invoking Python.
+Initial combined attempts passed all checkpoint cases but hit PR #1's
+ten-second child-process deadline. PR #1 alone passed in 8.33s. Keeping this
+new file's heavyweight checkpoint imports inside workers resolved the paired
+startup interaction; PR #1's test and timeout are unchanged.
+  V5_ROOT=. python tests/gates/test_lr.py
+Output: {'max_diff_vs_lab': 0.0, 'mtp_schedule_ok': True}; LR_GATE_PASS.
+That gate uses the bundled fixture, not a private-production comparison.
+
+Speed and memory
+----------------
+  python tests/gates/profile_checkpoint_state.py --output review/checkpoint_step_cpu.json
+Two CPU/Gloo ranks, 32 vectors of 64 elements, supplied averaged gradients,
+one Torch thread/rank, ten warmups, 100 alternating before/after timed steps.
+A separate 30-step cProfile call measures the candidate. Both ranks own state
+in this healthy benchmark; it measures metadata overhead, not the hanging case.
+
+Rank    dtype       Original ms    Candidate ms   Moment bytes before/after
+0       fp32          1.20080        1.20960        8192 / 8192
+1       fp32          1.20210        1.20735        8192 / 8192
+0       bf16          1.20510        1.22370        4096 / 4096
+1       bf16          1.20655        1.22545        4096 / 4096
+Weights and owned tensor slots are bit-identical after timing. Profiled
+cumulative Adam computation is about 44-46% and broadcast 27-30% of step time.
+Observed added cost is about .005-.019 ms/step; no speedup is claimed.
+Moment byte counts exclude scalar step counters and Python metadata. Added
+empty dictionaries consume host metadata; no additional moment tensors or
+collectives are introduced. These are local optimizer timings, not training
+throughput or production-memory estimates.
+
+Dtype audit
+-----------
+Empty non-owner entries have no tensor dtype. ZeroMuon momentum follows the
+gradient dtype; AdamW exp_avg/exp_avg_sq follow parameter dtype, while the
+non-capturable step scalar is fp32 on CPU. Fresh OverlapMuon uses zeros_like
+on the gradient. No cast, NS coefficient, update scale or communication dtype
+changes. Tests/profile exercise fp32 and bf16 storage with explicit fp32 NS
+compute; fp16/fp64 distributed checkpoint behavior is not claimed here.
+
+Unvalidated backend and private-tree boundary
+--------------------------------------------
+Tested: CPU/Gloo with two and three processes; same-world restore only.
+Not tested: multi-GPU/NCCL, real CUDA graph capture for this checkpoint path,
+EP-local experts, world-size-changing restore, the omitted v5.dist/ckpt_view
+adapters, or TSAI's private production trainer/model/data. This machine has
+one GPU and its Windows torch build reports NCCL unavailable. TSAI must check
+applicability and integration against their own production working tree.
+
+Runnable additional check on Linux with a CUDA/NCCL build and two visible GPUs:
+  CHECKPOINT_TEST_BACKEND=nccl python -m pytest -q -p no:cacheprovider --tb=short tests/gates/test_checkpoint_contracts.py -k 'w2 and float32'
+The test harness spawns one worker/GPU per rank, sets its CUDA device and uses
+the real backend. It asserts required NCCL/GPU availability rather than
+silently falling back. This command has not been validated on this machine.

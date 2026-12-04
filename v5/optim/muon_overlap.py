@@ -71,7 +71,13 @@ class OverlapMuon(ShardedMuon):
             for p in g["params"]:
                 if p.grad is None: continue
                 pre = self._pre.pop(id(p), None)
-                if pre is None: raise RuntimeError("OverlapMuon: a Muon parameter has a grad but its bucket hook did not run (call through the DDP model)")
+                if pre is None:
+                    if g["lr"] == 0 and not bool(p.grad.any()) and not self.state.get(p):
+                        # DCP initializes fresh slots with zero grads and lr=0 outside DDP.
+                        # Match ZeroOverlapMuon: no momentum update or collective is needed.
+                        self.state[p]["buf"] = torch.zeros_like(p.grad)
+                        continue
+                    raise RuntimeError("OverlapMuon: a Muon parameter has a grad but its bucket hook did not run (call through the DDP model)")
                 self.state[p]["buf"] = pre["buf"]                     # commit the candidate momentum (the trainer calls step() only after the global finite check)
                 if g["weight_decay"]: guarded_decay_([p], 1 - g["lr"] * g["weight_decay"])
                 shape = tuple(p.shape)
