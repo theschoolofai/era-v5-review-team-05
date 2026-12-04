@@ -8,7 +8,7 @@ its README. Production changes are confined to two of the seven listed files:
 v5/optim/muon_zero.py and v5/optim/muon_overlap.py. No external lab reference,
 private model, production size or sequence length is assumed.
 
-C1. After a step and clearing gradients, an empty-owner ZeroAdamW rank (or
+D1. After a step and clearing gradients, an empty-owner ZeroAdamW rank (or
 ZeroMuon eager rank) has a false-valued optimizer.state. PyTorch DCP's public
 get/set APIs initialize empty state with zero gradients and lr=0 by invoking
 step(). Ranks with tensor state skip that invocation, while empty ranks enter
@@ -23,7 +23,7 @@ both ZeroMuon step implementations; the normal graph zero_grad path already
 keeps gradient tensors and is a passing control, not a demonstrated failure.
 Empty metadata follows the layout already used by ZeroOverlapMuon.
 
-C2. A fresh OverlapMuon rejects DCP initialization because no DDP bucket hook
+D2. A fresh OverlapMuon rejects DCP initialization because no DDP bucket hook
 ran. Its ZeroOverlapMuon counterpart already handles this initialization.
 Fix: only an empty slot with lr=0 and an exactly-zero gradient may initialize
 its zero momentum buffer outside the hook, without updating weights or using
